@@ -2,6 +2,8 @@
 import numpy as np
 import pandas as pd
 
+from clean import price_vs_similar
+
 QUARTER_END = [3, 6, 9, 12]
 
 
@@ -22,10 +24,8 @@ def section(title):
 train = load("data/train_test.csv")
 val = load("data/validation.csv")
 
-# Price per mile, compared with loads of similar distance and the same truck type
 train["rate_per_mile"] = train["posted_rate"] / train["distance"]
-similar = train.groupby([pd.qcut(train["distance"], 20), "equipment"], observed=True)["rate_per_mile"]
-train["vs_similar"] = train["rate_per_mile"] / similar.transform("median")
+train["vs_similar"] = price_vs_similar(train)
 too_low, too_high = train["vs_similar"] < 0.6, train["vs_similar"] > 1.6
 clean = train[~too_low & ~too_high].copy()
 

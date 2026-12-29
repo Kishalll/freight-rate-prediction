@@ -1,6 +1,6 @@
 # Findings
 
-What the data shows and how it shapes the model. The numbers come from running `python explore.py`; percentages and totals are worked out from its output.
+What the data shows and how it shapes the model. The numbers come from running `python explore.py` and `python clean.py`; percentages and totals are worked out from their output.
 
 - **Training data:** 48,000 loads with prices, January to October 2025
 - **To predict:** 12,000 loads without prices, November and December 2025
@@ -86,6 +86,21 @@ December is also a quarter end, but it is not in the training data. A model that
 "Similar loads" have the same truck type and a similar distance.
 
 **The extreme prices are recording errors, not unusual loads.** In the months where `quote_signal` tracks the true price per mile, it is about 3.3x the too-low prices and 0.3x the too-high ones. It shows a normal price for the same loads.
+
+### How each issue was fixed
+
+`clean.py` applies these fixes and saves the results in `cleaned_data/`.
+
+| Issue | Fix | Why |
+|---|---|---|
+| Negative weight | Remove the minus sign | The sizes are normal, so it is a sign error |
+| Missing weight | Use the median weight for that truck type, taken from training | Keeps the load without inventing an unusual weight |
+| Missing `market_index` | Use the median of the other loads on the same day | The index changes mostly from day to day |
+| Wrong price | Remove the load, in training only | The true price is unknown, and a wrong one would mislead the model |
+
+The price limits (0.6x and 1.6x) do not cut into good data. Normal loads sit between 0.82x and 1.26x of similar loads, wrong prices are below 0.47x or above 2.10x, and nothing falls in between.
+
+**Result:** 47,323 of 48,000 training loads remain (98.6%). All 12,000 validation loads are kept, because each one needs a prediction.
 
 ## 5. Cities that never appear in training
 

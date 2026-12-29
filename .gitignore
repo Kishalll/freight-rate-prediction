@@ -4,6 +4,8 @@
 !/README.md
 !/requirements.txt
 !/FINDINGS.md
+!/cleaned_data/
+!/clean.py
 !/explore.py
 !/train.py
 !/validation_predictions.csv
