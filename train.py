@@ -10,13 +10,16 @@ SPLITS = [
 
 BASELINE = ["constant", "log_distance", "log_distance_squared", "flatbed", "reefer", "weight", "market_index"]
 QUARTER_END = ["quarter_end", "quarter_end_flatbed", "quarter_end_reefer"]
+CURVES = ["short_trip", "weight_over_20000", "weight_over_40000"]
 MODELS = {
     "baseline": BASELINE,
     "+ trend only": BASELINE + ["trend"],
     "+ quarter end only": BASELINE + QUARTER_END,
     "+ both": BASELINE + ["trend"] + QUARTER_END,
     "+ both + cities": BASELINE + ["trend"] + QUARTER_END + ["cities"],
+    "+ both + cities + curves": BASELINE + ["trend"] + QUARTER_END + ["cities"] + CURVES,
 }
+FINAL = MODELS["+ both + cities + curves"]
 
 
 def load(path):
@@ -42,6 +45,10 @@ def features(df):
         "quarter_end": quarter_end,
         "quarter_end_flatbed": quarter_end * flatbed,  # the climb is steeper for these trucks
         "quarter_end_reefer": quarter_end * reefer,
+        # Let the distance and weight effects change slope at these points
+        "short_trip": (np.log(150) - log_distance).clip(lower=0),
+        "weight_over_20000": (df["weight"] - 20_000).clip(lower=0),
+        "weight_over_40000": (df["weight"] - 40_000).clip(lower=0),
     })
 
 
@@ -130,5 +137,5 @@ if __name__ == "__main__":
         print(f"\n{name}\n{validate(train_data, columns).round(2).to_string(index=False)}")
 
     print("\nAverage miss on cities hidden from training")
-    for name in ["+ both", "+ both + cities"]:
+    for name in ["+ both", "+ both + cities", "+ both + cities + curves"]:
         print(f"{name}: {validate_hidden_cities(train_data, MODELS[name]):.2f}%")

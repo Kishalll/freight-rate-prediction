@@ -1,4 +1,3 @@
-# Ignore everything except the submission files
 /*
 !/.gitignore
 !/README.md
@@ -6,6 +5,7 @@
 !/FINDINGS.md
 !/cleaned_data/
 !/clean.py
+!/compare_models.py
 !/explore.py
 !/train.py
 !/validation_predictions.csv

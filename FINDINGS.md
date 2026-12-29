@@ -1,6 +1,6 @@
 # Findings
 
-What the data shows and how it shapes the model. The numbers come from running `python explore.py`, `python clean.py` and `python train.py`; percentages and totals are worked out from their output.
+What the data shows and how it shapes the model. The numbers come from running `python explore.py`, `python clean.py`, `python train.py` and `python compare_models.py`; percentages and totals are worked out from their output.
 
 - **Training data:** 48,000 loads with prices, January to October 2025
 - **To predict:** 12,000 loads without prices, November and December 2025
@@ -168,11 +168,51 @@ All 64 cities in the test months also appear in training, so this table does not
 
 **Unseen cities are priced about as well as known ones** (1.68%, against 1.54% and 1.73% for all loads in the same two months).
 
+### Bending the distance and weight curves
+
+Comparing with a tree model (section 7) showed that the formula was missing some shape in distance and weight. Three extra features let the effect of distance change below 150 miles, and the effect of weight change above 20,000 and 40,000 lb.
+
+| Model | September | October | July | August | Hidden cities |
+|---|---|---|---|---|---|
+| Trend + quarter end + cities | 1.54% | 1.73% | 1.66% | 2.10% | 1.68% |
+| **+ curves (final model)** | **1.42%** | **1.63%** | **1.58%** | **2.05%** | **1.57%** |
+
 ### What is measured
 
 Wrong prices were removed before testing, so these errors are measured on valid prices only.
 
+## 7. Choosing the model
+
+`compare_models.py` tests the final model against gradient-boosted trees on the same later months. The tree gets the same information, with coordinates in place of city names.
+
+| Model | September | October | July | August |
+|---|---|---|---|---|
+| **Our model** | **1.42%** | **1.63%** | **1.58%** | **2.05%** |
+| Tree | 1.57% | 2.27% | 2.07% | 2.40% |
+| Our model + tree on its leftover errors | 1.38% | 1.61% | 1.60% | 2.17% |
+
+- **The tree is worse in every month.** Trees cannot continue a trend past the dates they were trained on, and this task is all about later dates.
+- **Adding a tree on top does not pay off.** It is slightly better in two months and slightly worse in the other two.
+
+The simple model is kept. It is at least as accurate, and every effect in it can be read as a percentage.
+
+### Does `quote_signal` help?
+
+| Model | September | October | July | August |
+|---|---|---|---|---|
+| Our model | 1.42% | 1.63% | 1.58% | 2.05% |
+| Our model with `quote_signal` | 1.41% | 1.65% | 1.58% | 2.04% |
+| Tree | 1.57% | 2.27% | 2.07% | 2.40% |
+| Tree with `quote_signal` | 1.67% | 2.11% | 1.68% | **3.49%** |
+
+- **Our model gains nothing from it,** because its opposite meanings in different months cancel out.
+- **For the tree it is a gamble.** It helps in July and October but makes August much worse, and August is the month that behaves like November and December (section 2).
+- **A random split would have hidden this.** Tested on a random 20% of loads, the tree improves from 1.53% to 1.34% with `quote_signal`, which makes it look like a good feature.
+
+`quote_signal` is left out.
+
 ## Limits
 
+- The features were chosen using these same test months, so the error on November and December could be somewhat higher.
 - There is only one year of data, so the December climb is an assumption based on three earlier quarter ends.
 - Training has no November or December, so any Thanksgiving or Christmas effect cannot be learned.
