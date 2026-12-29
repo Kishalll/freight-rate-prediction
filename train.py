@@ -1,4 +1,4 @@
-"""Train the freight rate model and test it on later months. Run: python train.py"""
+"""Test the freight rate model on later months, then train it on all the data and predict. Run: python train.py"""
 import numpy as np
 import pandas as pd
 
@@ -139,3 +139,14 @@ if __name__ == "__main__":
     print("\nAverage miss on cities hidden from training")
     for name in ["+ both", "+ both + cities", "+ both + cities + curves"]:
         print(f"{name}: {validate_hidden_cities(train_data, MODELS[name]):.2f}%")
+
+    final_model = fit(train_data, FINAL)
+    validation = load("cleaned_data/validation_clean.csv")
+    validation["predicted_rate"] = predict(final_model, validation).round(2)
+    validation[["load_id", "predicted_rate"]].to_csv("validation_predictions.csv", index=False, lineterminator="\n")
+
+    december = load("cleaned_data/december_clean.csv")
+    december["predicted_rate"] = predict(final_model, december).round(2)
+    chart_columns = ["pickup", "delivery", "distance", "equipment", "weight", "date", "predicted_rate"]
+    december[chart_columns].to_csv("december_predictions.csv", index=False, lineterminator="\n")
+    print("\nSaved validation_predictions.csv and december_predictions.csv")

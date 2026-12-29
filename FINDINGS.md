@@ -211,6 +211,26 @@ The simple model is kept. It is at least as accurate, and every effect in it can
 
 `quote_signal` is left out.
 
+## 8. Final predictions
+
+`train.py` trains the final model on all 47,323 cleaned loads from January to October, then writes two files:
+
+- `validation_predictions.csv`: one predicted rate for each of the 12,000 validation loads
+- `december_predictions.csv`: the 31 days for the December chart (created when you run the script, not stored in the repo)
+
+Both pass the checks in the provided `score.py`.
+
+### The December chart
+
+The chart prices one fixed load for every day in December: Lexington to Fort Wayne, 360 miles, Dry Van, 32,000 lb. Its input file has no coordinates or `market_index`. `clean.py` takes the coordinates of both cities from training, and each day's median `market_index` from the validation loads of the same day.
+
+The predicted rate runs from **$821 to $868** and shows two patterns:
+
+- **A weekly wave.** Prices peak around Wednesday and Thursday and dip around Sunday, following `market_index`.
+- **A climb through the month.** The same weekday costs more later on: $841 on Wednesday 3 December and $868 on Wednesday 31 December (+3%). This comes from the quarter-end climb and the yearly trend.
+
+25 December is priced like any other Thursday, because training contains no Christmas to learn from.
+
 ## Limits
 
 - The features were chosen using these same test months, so the error on November and December could be somewhat higher.
