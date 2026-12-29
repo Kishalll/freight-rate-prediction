@@ -1,0 +1,7 @@
+# Ignore everything except the submission files
+/*
+!/.gitignore
+!/README.md
+!/requirements.txt
+!/train.py
+!/validation_predictions.csv
