@@ -1,0 +1,97 @@
+# Findings
+
+What the data shows and how it shapes the model. The numbers come from running `python explore.py`; percentages and totals are worked out from its output.
+
+- **Training data:** 48,000 loads with prices, January to October 2025
+- **To predict:** 12,000 loads without prices, November and December 2025
+
+## Summary
+
+| Finding | What it means for the model |
+|---|---|
+| Distance drives the price, and longer trips cost less per mile | Distance cannot be treated as a fixed price per mile |
+| `quote_signal` flips its meaning between months | Leave it out |
+| Prices climb at the end of each quarter | December is a quarter end, so the model needs a quarter-end feature |
+| Prices creep up over the year | The model needs a time trend |
+| 677 training prices are wrong | Remove them from training |
+| Validation has more bad and missing values than training | Apply the same fixes to both files |
+| 8 cities appear only in validation | Do not rely on city names alone |
+
+## 1. What drives the price
+
+- Distance and price have a rank correlation of **+0.98**, where 1 is a perfect match.
+- Distance and price per mile have a rank correlation of **-0.74**: longer trips are cheaper per mile.
+
+| Truck type | Median price per mile |
+|---|---|
+| Dry Van | $2.05 |
+| Flatbed | $2.22 |
+| Reefer | $2.31 |
+
+## 2. `quote_signal` cannot be trusted
+
+Rank correlation of `quote_signal` with price per mile and with distance:
+
+| Month | With price per mile | With distance |
+|---|---|---|
+| January | +0.96 | -0.79 |
+| February | +0.96 | -0.78 |
+| March | +0.97 | -0.76 |
+| April | -0.96 | +0.77 |
+| May | -0.97 | +0.79 |
+| June | +0.97 | -0.76 |
+| July | -0.96 | +0.78 |
+| **August** | **-0.02** | **+0.02** |
+| September | +0.97 | -0.77 |
+| October | -0.96 | +0.79 |
+| **November** | unknown | **+0.02** |
+| **December** | unknown | **+0.01** |
+
+In some months it almost gives the price away, and in others it points the opposite way. Prices for November and December are unknown, but the link to distance can still be checked. It is close to zero, as in August, the one month when `quote_signal` had no link to price.
+
+A random train/test split would hide this problem, because every month would appear on both sides. Validation therefore has to be split by date.
+
+## 3. Two price patterns that `market_index` does not explain
+
+**Prices creep up.** At the same market level, prices rise about **0.6% a month**.
+
+**Prices climb at quarter end.** This is the change from the first 5 to the last 5 days of each month, with the market and the yearly trend removed:
+
+| Month | Change |
+|---|---|
+| January | -0.3% |
+| February | +0.0% |
+| **March** | **+2.9%** |
+| April | +0.7% |
+| May | -0.3% |
+| **June** | **+3.3%** |
+| July | -0.5% |
+| August | +0.3% |
+| **September** | **+3.6%** |
+| October | +0.1% |
+
+December is also a quarter end, but it is not in the training data. A model that only sees the month number cannot know that December should climb.
+
+## 4. Data-quality issues
+
+| Issue | Training (48,000) | Validation (12,000) |
+|---|---|---|
+| Negative weight | 292 (0.6%) | 145 (1.2%) |
+| Missing weight | 300 (0.6%) | 165 (1.4%) |
+| Missing `market_index` | 374 (0.8%) | 249 (2.1%) |
+| Duplicate `load_id` | 0 | 0 |
+| Price under 0.6x similar loads | 337 | unknown |
+| Price over 1.6x similar loads | 340 | unknown |
+
+"Similar loads" have the same truck type and a similar distance.
+
+**The extreme prices are recording errors, not unusual loads.** In the months where `quote_signal` tracks the true price per mile, it is about 3.3x the too-low prices and 0.3x the too-high ones. It shows a normal price for the same loads.
+
+## 5. Cities that never appear in training
+
+Allentown, Charlotte, Chicago, Jackson, Knoxville, Laredo, Norfolk and San Diego appear only in validation. They affect **1,447 of the 12,000 loads** (12%).
+
+## Limits
+
+- There is only one year of data, so the December climb is an assumption based on three earlier quarter ends.
+- Training has no November or December, so any Thanksgiving or Christmas effect cannot be learned.
