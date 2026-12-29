@@ -1,6 +1,6 @@
 # Findings
 
-What the data shows and how it shapes the model. The numbers come from running `python explore.py` and `python clean.py`; percentages and totals are worked out from their output.
+What the data shows and how it shapes the model. The numbers come from running `python explore.py`, `python clean.py` and `python train.py`; percentages and totals are worked out from their output.
 
 - **Training data:** 48,000 loads with prices, January to October 2025
 - **To predict:** 12,000 loads without prices, November and December 2025
@@ -105,6 +105,30 @@ The price limits (0.6x and 1.6x) do not cut into good data. Normal loads sit bet
 ## 5. Cities that never appear in training
 
 Allentown, Charlotte, Chicago, Jackson, Knoxville, Laredo, Norfolk and San Diego appear only in validation. They affect **1,447 of the 12,000 loads** (12%).
+
+## 6. Testing on later months
+
+The real task is to train on January to October and predict November and December. The tests copy that: the model always predicts months that come after everything it was trained on.
+
+- **Main test:** train on January to August, predict September and October
+- **Second test:** train on January to June, predict July and August
+
+Each test month is reported separately. August matters most for judging `quote_signal`, because it is the only training month where that column behaves as it does in November and December.
+
+### Simple baseline
+
+The first model uses only distance, truck type, weight and `market_index`. It is a linear model on the log of the price, so each effect is a percentage change.
+
+| Trained on | Tested on | Average miss | Average miss ($) | Bias |
+|---|---|---|---|---|
+| January to August | September | 5.01% | $117.93 | -4.72% |
+| January to August | October | 4.25% | $97.20 | -3.88% |
+| January to June | July | 2.65% | $57.97 | -0.80% |
+| January to June | August | 3.19% | $69.50 | -2.30% |
+
+Bias is the average error with its sign, so a negative bias means the model guesses too low. **The baseline guesses too low in every test month, and most of the September and October error is bias.** This fits the patterns in section 3, which the baseline does not know about: prices creep up over the year and climb at quarter end.
+
+Wrong prices were removed before testing, so these errors are measured on valid prices only.
 
 ## Limits
 
