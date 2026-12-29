@@ -128,6 +128,30 @@ The first model uses only distance, truck type, weight and `market_index`. It is
 
 Bias is the average error with its sign, so a negative bias means the model guesses too low. **The baseline guesses too low in every test month, and most of the September and October error is bias.** This fits the patterns in section 3, which the baseline does not know about: prices creep up over the year and climb at quarter end.
 
+### Adding the time trend and quarter-end climb
+
+Two features cover the patterns from section 3:
+
+- **Time trend:** the number of days since 1 January 2025. It continues into November and December.
+- **Quarter-end climb:** rises evenly from 0 to 1 through March, June, September and December, and is 0 in other months. Each truck type gets its own climb. Because it is not tied to a month number, it also works for December, which is not in training.
+
+Average miss in each test month:
+
+| Model | September | October | July | August |
+|---|---|---|---|---|
+| Baseline | 5.01% | 4.25% | 2.65% | 3.19% |
+| + trend only | 3.17% | 2.63% | 3.73% | 5.88% |
+| + quarter end only | 3.61% | 4.50% | 2.91% | 3.54% |
+| **+ both** | **2.53%** | **2.64%** | **2.59%** | **2.97%** |
+
+**The two features need each other.** With the trend alone, July and August get worse: training ends in June, so the model mistakes June's quarter-end climb for a fast yearly rise. With both, every test month beats the baseline.
+
+The bias also shrinks. In September it goes from -4.72% to +0.13%, and in October from -3.88% to -0.82%.
+
+The quarter-end pattern was first noticed while exploring all ten months, so the September result may be slightly flattering.
+
+### What is measured
+
 Wrong prices were removed before testing, so these errors are measured on valid prices only.
 
 ## Limits
