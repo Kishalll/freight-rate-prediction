@@ -150,6 +150,24 @@ The bias also shrinks. In September it goes from -4.72% to +0.13%, and in Octobe
 
 The quarter-end pattern was first noticed while exploring all ten months, so the September result may be slightly flattering.
 
+### Adding cities, including ones the model has never seen
+
+Each city gets its own price effect, shared between pickup and delivery. A city that is not in training borrows the effect of the nearest city that is, using the coordinates in the data.
+
+| Model | September | October | July | August |
+|---|---|---|---|---|
+| Trend + quarter end | 2.53% | 2.64% | 2.59% | 2.97% |
+| **+ cities** | **1.54%** | **1.73%** | **1.66%** | **2.10%** |
+
+All 64 cities in the test months also appear in training, so this table does not test new cities. A second test does: it hides 8 known cities at a time, trains on January to August without them, and prices the September and October loads that touch them. After 8 rounds, every city has been hidden once.
+
+| Model | Average miss on hidden cities |
+|---|---|
+| Trend + quarter end | 2.63% |
+| **+ cities** | **1.68%** |
+
+**Unseen cities are priced about as well as known ones** (1.68%, against 1.54% and 1.73% for all loads in the same two months).
+
 ### What is measured
 
 Wrong prices were removed before testing, so these errors are measured on valid prices only.
